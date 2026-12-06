@@ -1,6 +1,7 @@
 python: "3.12"
 feature_dimension: 32
 method: GARA
+forest_profile: revision
 correction_input_dimension: 39
 correction_parameters: 200
 development_queries: 1800
@@ -18,8 +19,11 @@ legal_snapshots: 50
 probability_radius: 0.5
 magnitude_radius: 0.1
 paper_seed: 20260829
+matched_training_seeds: [20260829, 20260830, 20260831]
 trees: 350
-min_samples_leaf: 10
+max_features: 0.5
+min_samples_leaf: 5
+bootstrap: false
 budget_actions: 1800
 total_action_capacity: 3600
 budget_range: "0-50%"

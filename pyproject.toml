@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gara-rag"
-version = "3.1.0"
+version = "3.2.0"
 description = "GARA: structured gain estimation and dynamic shared-budget retrieval allocation"
 requires-python = ">=3.12,<3.13"
 dependencies = [

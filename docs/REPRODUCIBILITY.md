@@ -11,14 +11,26 @@ The implementation uses:
 
 - 32 pre-action features and observed signed F1 gains;
 - five dataset-stratified folds grouped by query;
-- 350 ExtraTrees with a minimum leaf size of 10;
+- 350 ExtraTrees with bootstrap disabled;
 - a 39-dimensional correction input and 200 correction parameters;
 - 300 pointwise fitting steps followed by 100 joint steps;
 - 50 fixed legal sets for budget-weighted listwise supervision.
 
-These settings are listed in `configs/paper_main.yaml`. The training implementation
-defines the corresponding constants; the YAML file records the configuration
-and is not an automatic override interface.
+`--profile` selects the forest settings for both the five cross-fitted forests
+and the final forest.
+
+| Profile | Feature fraction per split | Minimum leaf size | Settings |
+| --- | ---: | ---: | --- |
+| `revision` | 0.5 | 5 | [Revision settings](../configs/paper_main.yaml) |
+| `submitted` | 1.0 | 10 | [Original submission settings](../configs/paper_submitted.yaml) |
+
+GARA, direct-gain regression, and DBP default to `revision`, matching the
+forest settings in the revised Table 4(a). Select `submitted` explicitly
+to use the original submission settings.
+The YAML files document the two profiles. The training script selects the
+settings through `--profile` and records its resolved forest parameters in
+`training_summary.json`. The primary seed is `20260829`. To select seeds for the
+matched refits, pass `--seed` with `20260829`, `20260830`, or `20260831`.
 
 ```bash
 python scripts/train_models.py --development /path/to/development.csv --out /path/to/local_model

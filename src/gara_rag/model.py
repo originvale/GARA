@@ -10,12 +10,9 @@ from sklearn.linear_model import Ridge
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+from .config import PAPER_SEED, REVISION_PROFILE, forest_parameters
 from .features import FEATURE_NAMES
-from .gara import GARAEstimator, feature_matrix, fit_gara, predict_gara
-
-PAPER_SEED = 20260829
-PAPER_TREES = 350
-PAPER_MIN_LEAF = 10
+from .gara import GARAEstimator, feature_matrix, fit_gara, make_forest, predict_gara
 
 
 def _xy(rows: list[dict[str, Any]]) -> tuple[np.ndarray, np.ndarray]:
@@ -28,33 +25,21 @@ def _xy(rows: list[dict[str, Any]]) -> tuple[np.ndarray, np.ndarray]:
     return x, y
 
 
-def fit_direct_gain(rows: list[dict[str, Any]], n_jobs: int = 1) -> ExtraTreesRegressor:
+def fit_direct_gain(
+    rows: list[dict[str, Any]], n_jobs: int = 1, *,
+    seed: int = PAPER_SEED, profile: str = REVISION_PROFILE,
+) -> ExtraTreesRegressor:
     """Fit the scalar direct-gain forest on development actions."""
     x, y = _xy(rows)
-    model = ExtraTreesRegressor(
-        n_estimators=PAPER_TREES,
-        min_samples_leaf=PAPER_MIN_LEAF,
-        random_state=PAPER_SEED,
-        max_features=1.0,
-        bootstrap=False,
-        n_jobs=n_jobs,
-    )
-    return model.fit(x, y)
+    return make_forest(seed, n_jobs, profile=profile).fit(x, y)
 
 
 def fit_dynamic_benefit(
-    rows: list[dict[str, Any]], n_jobs: int = 1
+    rows: list[dict[str, Any]], n_jobs: int = 1, *,
+    seed: int = PAPER_SEED, profile: str = REVISION_PROFILE,
 ) -> ExtraTreesClassifier:
     x, y = _xy(rows)
-    model = ExtraTreesClassifier(
-        n_estimators=PAPER_TREES,
-        min_samples_leaf=PAPER_MIN_LEAF,
-        random_state=PAPER_SEED,
-        max_features=1.0,
-        bootstrap=False,
-        class_weight=None,
-        n_jobs=n_jobs,
-    )
+    model = ExtraTreesClassifier(**forest_parameters(profile, seed, n_jobs))
     return model.fit(x, y > 0)
 
 

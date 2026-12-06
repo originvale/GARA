@@ -13,9 +13,9 @@ from typing import Any
 import numpy as np
 from sklearn.ensemble import ExtraTreesRegressor
 
+from .config import PAPER_SEED, REVISION_PROFILE, forest_parameters
 from .features import FEATURE_NAMES
 
-PAPER_SEED = 20260829
 FOLD_NAMESPACE = "gara-learning-refit-20261031"
 
 
@@ -51,9 +51,10 @@ def query_folds(rows: list[dict[str, Any]]) -> np.ndarray:
     return folds
 
 
-def make_forest(seed: int = PAPER_SEED, n_jobs: int = 1) -> ExtraTreesRegressor:
-    return ExtraTreesRegressor(n_estimators=350, min_samples_leaf=10,
-        max_features=1.0, bootstrap=False, n_jobs=n_jobs, random_state=seed)
+def make_forest(
+    seed: int = PAPER_SEED, n_jobs: int = 1, *, profile: str = REVISION_PROFILE
+) -> ExtraTreesRegressor:
+    return ExtraTreesRegressor(**forest_parameters(profile, seed, n_jobs))
 
 
 def forest_parts(model, xtrain, ytrain, xeval):
@@ -271,7 +272,7 @@ def leaf_tables(forest, x, y):
     return tables
 
 
-def fit_gara(rows, seed=PAPER_SEED, n_jobs=1, progress=None):
+def fit_gara(rows, seed=PAPER_SEED, n_jobs=1, progress=None, *, profile=REVISION_PROFILE):
     rows = ordered_actions(rows)
     x = feature_matrix(rows)
     y = np.asarray([float(r["observed_delta"]) for r in rows], dtype=np.float64)
@@ -282,13 +283,13 @@ def fit_gara(rows, seed=PAPER_SEED, n_jobs=1, progress=None):
     base = np.empty((len(rows), 10), dtype=np.float64)
     for fold in range(5):
         train, held = np.flatnonzero(af != fold), np.flatnonzero(af == fold)
-        forest = make_forest(seed, n_jobs).fit(x[train], y[train])
+        forest = make_forest(seed, n_jobs, profile=profile).fit(x[train], y[train])
         base[held] = forest_parts(forest, x[train], y[train], x[held])
         base[held, 0] = forest.predict(x[held])
         if progress:
             progress(f"Cross-fitted forest {fold+1}/5 complete")
     head = fit_correction(x, y, base, folds)
-    forest = make_forest(seed, n_jobs).fit(x, y)
+    forest = make_forest(seed, n_jobs, profile=profile).fit(x, y)
     estimator = GARAEstimator(forest, leaf_tables(forest, x, y),
         head["mean"], head["scale"], head["weight"], head["bias"])
     if progress:

@@ -25,6 +25,11 @@ python -m pip install -e . --no-deps
 Prepare a development action table following [the input schema](docs/DATA.md).
 Both actions of a query must stay in the same development or evaluation split.
 
+GARA, direct-gain regression, and DBP use the revision forest by default.
+Use `--profile submitted` for the original submission settings.
+Use `--seed` to select a training seed. See the
+[settings and defaults](docs/REPRODUCIBILITY.md#gara-training).
+
 ```bash
 python scripts/train_models.py --development /path/to/development.csv --out /path/to/local_model
 ```
@@ -59,7 +64,8 @@ settings and optional workload resampling.
 | `src/gara_rag/fast_gara.py` | Compiled single-state inference |
 | `src/gara_rag/model.py` | Direct-gain, probability, and Ridge comparators |
 | `src/gara_rag/workload_resampling.py` | Paired workload resampling |
-| `configs/paper_main.yaml` | Method and training settings |
+| `configs/paper_main.yaml` | Revision training settings |
+| `configs/paper_submitted.yaml` | Original submission training settings |
 
 ## Data and license
 

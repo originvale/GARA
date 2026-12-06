@@ -9,6 +9,7 @@ import joblib
 import numpy as np
 
 from gara_rag.allocation import dynamic_order, static_path_order, summarize
+from gara_rag.config import FOREST_PROFILES, PAPER_SEED, REVISION_PROFILE
 from gara_rag.gara import feature_matrix, fit_gara, ordered_actions, predict_gara
 from gara_rag.io import read_csv, write_csv, write_json
 from gara_rag.model import (fit_direct_gain, fit_dynamic_benefit, fit_ridge,
@@ -21,12 +22,18 @@ def main():
     parser.add_argument("--evaluation", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--learner", choices=["gara", "direct-gain", "dbp", "ridge"], default="gara")
+    parser.add_argument("--profile", choices=FOREST_PROFILES,
+                        help="forest settings (default: revision for all forest learners)")
+    parser.add_argument("--seed", type=int,
+                        help=f"forest random seed (default: {PAPER_SEED})")
     parser.add_argument("--ridge-alpha", type=float, default=10.0)
     parser.add_argument("--n-jobs", type=int, default=1)
     parser.add_argument("--verify-compiled", action="store_true")
     args = parser.parse_args()
     if args.verify_compiled and (args.learner != "gara" or args.evaluation is None):
         parser.error("--verify-compiled requires GARA and --evaluation")
+    if args.learner == "ridge" and (args.profile is not None or args.seed is not None):
+        parser.error("--profile and --seed apply to forest learners")
     development = ordered_actions(read_csv(args.development))
     if not development:
         raise ValueError("development actions must not be empty")
@@ -48,16 +55,25 @@ def main():
         eval_ids = {(str(r["dataset"]).strip().lower(), str(r["query_id"]).strip()) for r in evaluation}
         if dev_ids & eval_ids:
             raise ValueError("development and evaluation query IDs overlap")
+    profile = args.profile or REVISION_PROFILE
+    seed = PAPER_SEED if args.seed is None else args.seed
     if args.learner == "gara":
-        model = fit_gara(development, n_jobs=args.n_jobs, progress=lambda s: print(s, flush=True))
+        model = fit_gara(development, seed=seed, n_jobs=args.n_jobs, profile=profile,
+                         progress=lambda message: print(message, flush=True))
         predict = predict_gara
     elif args.learner == "direct-gain":
-        model, predict = fit_direct_gain(development, n_jobs=args.n_jobs), predict_direct_gain
+        model = fit_direct_gain(development, n_jobs=args.n_jobs, seed=seed, profile=profile)
+        predict = predict_direct_gain
     elif args.learner == "dbp":
-        model, predict = fit_dynamic_benefit(development, n_jobs=args.n_jobs), predict_dynamic_benefit
+        model = fit_dynamic_benefit(development, n_jobs=args.n_jobs, seed=seed, profile=profile)
+        predict = predict_dynamic_benefit
     else:
         model, predict = fit_ridge(development, alpha=args.ridge_alpha), predict_ridge
     report = dict(learner=args.learner, development_queries=len(development)//2)
+    if args.learner != "ridge":
+        forest = model.forest if args.learner == "gara" else model
+        report["forest_profile"] = profile
+        report["forest_parameters"] = forest.get_params(deep=False)
     args.out.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, args.out/"model.joblib")
     if evaluation is not None:

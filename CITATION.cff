@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 title: "GARA: State-Aware Dynamic Retrieval Allocation for Resource-Constrained Multi-Hop Question Answering"
-version: 3.1.0
+version: 3.2.0
 message: "If you use this software, please cite the accompanying GARA paper."
 type: software
 authors:
