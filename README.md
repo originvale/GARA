@@ -71,8 +71,11 @@ settings and optional workload resampling.
 
 This repository distributes source code, configuration, and documentation.
 Experiment records, query lists, features, predictions, trajectories, logs,
-and trained weights are not distributed. Obtain the benchmark datasets from
-their original sources and supply local inputs through the documented interfaces.
-Tests use constructed examples only.
+and trained weights are not distributed here. Obtain the benchmark datasets from
+their original sources: [2WikiMultiHopQA](https://github.com/Alab-NII/2wikimultihop),
+[HotpotQA](https://hotpotqa.github.io/), and [MuSiQue](https://github.com/StonyBrookNLP/musique).
+Supply local inputs through the documented interfaces. Tests use constructed examples only.
+
+The evaluation data for Tables 2 and 3 of the original submission are available in [GARA Main Experiment Data](https://github.com/originvale/GARA-Main-Experiment-Data).
 
 The source code is licensed under [Apache-2.0](LICENSE).
